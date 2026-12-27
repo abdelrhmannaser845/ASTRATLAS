@@ -1,13 +1,18 @@
 import {
+  Compass,
   Eye,
+  Globe,
   Grid,
   Orbit,
   SlidersHorizontal,
   Sparkles,
+  Sun,
+  Sunrise,
   Tag,
+  Telescope,
   Waypoints,
 } from 'lucide-react';
-import type { DisplaySettings } from '../astronomy/types';
+import type { DisplaySettings, ProjectionMode } from '../astronomy/types';
 
 export interface DisplayTogglesProps {
   settings: DisplaySettings;
@@ -74,7 +79,7 @@ export function DisplayToggles({
 
       <div className="toggle-list">
         <ToggleRow
-          label="Star Trails"
+          label="Diurnal Star Trails"
           checked={settings.showTrails}
           icon={<Sparkles size={14} />}
           onToggle={() => update('showTrails', !settings.showTrails)}
@@ -111,6 +116,27 @@ export function DisplayToggles({
         />
 
         <ToggleRow
+          label="Sun, Moon & Planets"
+          checked={settings.showSolarSystem}
+          icon={<Globe size={14} />}
+          onToggle={() => update('showSolarSystem', !settings.showSolarSystem)}
+        />
+
+        <ToggleRow
+          label="Deep-Sky Objects"
+          checked={settings.showDeepSky}
+          icon={<Telescope size={14} />}
+          onToggle={() => update('showDeepSky', !settings.showDeepSky)}
+        />
+
+        <ToggleRow
+          label="Milky Way Plane"
+          checked={settings.showMilkyWay}
+          icon={<Sparkles size={14} />}
+          onToggle={() => update('showMilkyWay', !settings.showMilkyWay)}
+        />
+
+        <ToggleRow
           label="Star Labels"
           checked={settings.showLabels}
           icon={<Tag size={14} />}
@@ -125,6 +151,15 @@ export function DisplayToggles({
         />
 
         <ToggleRow
+          label="Equator & Ecliptic"
+          checked={settings.showCelestialGuides}
+          icon={<Compass size={14} />}
+          onToggle={() =>
+            update('showCelestialGuides', !settings.showCelestialGuides)
+          }
+        />
+
+        <ToggleRow
           label="24h Selected Path"
           checked={settings.show24hPath}
           icon={<Orbit size={14} />}
@@ -132,11 +167,59 @@ export function DisplayToggles({
         />
 
         <ToggleRow
+          label="Twilight & Daylight"
+          checked={settings.showTwilight}
+          icon={<Sunrise size={14} />}
+          onToggle={() => update('showTwilight', !settings.showTwilight)}
+        />
+
+        <ToggleRow
+          label="Atmospheric Refraction"
+          checked={settings.applyRefraction}
+          icon={<Compass size={14} />}
+          onToggle={() => update('applyRefraction', !settings.applyRefraction)}
+        />
+
+        <ToggleRow
+          label="Pentelic Marble (Light)"
+          checked={settings.lightMode && !settings.nightVision}
+          icon={<Sun size={14} />}
+          onToggle={() =>
+            onChangeSettings({
+              ...settings,
+              lightMode: !(settings.lightMode && !settings.nightVision),
+              nightVision: false,
+            })
+          }
+        />
+
+        <ToggleRow
           label="Night Vision (Red)"
           checked={settings.nightVision}
           icon={<Eye size={14} />}
-          onToggle={() => update('nightVision', !settings.nightVision)}
+          onToggle={() =>
+            onChangeSettings({
+              ...settings,
+              nightVision: !settings.nightVision,
+              lightMode: settings.nightVision ? settings.lightMode : false,
+            })
+          }
         />
+      </div>
+
+      <div className="field-group">
+        <label className="field-label" htmlFor="projection-select">
+          Dome Projection
+        </label>
+        <select
+          id="projection-select"
+          className="obs-select"
+          value={settings.projection}
+          onChange={(e) => update('projection', e.target.value as ProjectionMode)}
+        >
+          <option value="azimuthal">Azimuthal Equidistant</option>
+          <option value="stereographic">Stereographic (Conformal)</option>
+        </select>
       </div>
 
       <div className="slider-block">

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { formatHoursHMS, getLSTHours } from '../astronomy/coordinates';
 import type { ObserverLocation } from '../astronomy/types';
 
@@ -11,10 +11,11 @@ export interface TimeControlsProps {
   onTogglePlay: () => void;
   onChangeSpeed: (speed: number) => void;
   onChangeDate: (date: Date) => void;
+  onStepMinutes: (minutes: number) => void;
   onResetNow: () => void;
 }
 
-const SPEED_PRESETS: number[] = [-3600, -600, 1, 60, 600, 3600, 14400];
+export const SPEED_PRESETS: number[] = [-3600, -600, 1, 60, 600, 3600, 14400];
 
 function toDatetimeLocalValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -34,6 +35,7 @@ export function TimeControls({
   onTogglePlay,
   onChangeSpeed,
   onChangeDate,
+  onStepMinutes,
   onResetNow,
 }: TimeControlsProps) {
   const [draftDateStr, setDraftDateStr] = useState<string>('');
@@ -83,12 +85,32 @@ export function TimeControls({
       <div className="time-play-cluster">
         <button
           type="button"
+          className="icon-btn-sm"
+          onClick={() => onStepMinutes(-15)}
+          aria-label="Step back 15 minutes"
+          title="Step back 15m (←)"
+        >
+          <ChevronLeft size={14} />
+        </button>
+
+        <button
+          type="button"
           className="time-play-btn"
           onClick={onTogglePlay}
           aria-label={isPlaying ? 'Pause simulation' : 'Play simulation'}
           title={isPlaying ? 'Pause simulation (Space)' : 'Play simulation (Space)'}
         >
           {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+        </button>
+
+        <button
+          type="button"
+          className="icon-btn-sm"
+          onClick={() => onStepMinutes(15)}
+          aria-label="Step forward 15 minutes"
+          title="Step forward 15m (→)"
+        >
+          <ChevronRight size={14} />
         </button>
 
         <span className={`time-status-pill ${statusKind}`}>

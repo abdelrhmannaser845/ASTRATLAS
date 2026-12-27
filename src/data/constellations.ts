@@ -1,5 +1,9 @@
 import type { Constellation } from '../astronomy/types';
 
+/**
+ * 45 classical northern, zodiacal, and southern constellations.
+ * Every star ID is validated against STARS in unit tests.
+ */
 export const CONSTELLATIONS: Constellation[] = [
   {
     code: 'UMi',
@@ -24,6 +28,10 @@ export const CONSTELLATIONS: Constellation[] = [
       ['megrez', 'alioth'],
       ['alioth', 'mizar'],
       ['mizar', 'alkaid'],
+      ['dubhe', 'muscida'],
+      ['muscida', 'talitha'],
+      ['merak', 'tania_australis'],
+      ['tania_australis', 'alula_australis'],
     ],
   },
   {
@@ -34,6 +42,34 @@ export const CONSTELLATIONS: Constellation[] = [
       ['schedar', 'gamma_cas'],
       ['gamma_cas', 'ruchbah'],
       ['ruchbah', 'segin'],
+    ],
+  },
+  {
+    code: 'Cep',
+    name: 'Cepheus',
+    lines: [
+      ['alderamin', 'alfirk'],
+      ['alfirk', 'errai'],
+      ['errai', 'iota_cep'],
+      ['iota_cep', 'zeta_cep'],
+      ['zeta_cep', 'alderamin'],
+      ['alfirk', 'iota_cep'],
+    ],
+  },
+  {
+    code: 'Dra',
+    name: 'Draco',
+    lines: [
+      ['eltanin', 'rastaban'],
+      ['rastaban', 'kuma'],
+      ['kuma', 'grumium'],
+      ['grumium', 'eltanin'],
+      ['grumium', 'altais'],
+      ['altais', 'aldhibah'],
+      ['aldhibah', 'athebyne'],
+      ['athebyne', 'edasich'],
+      ['edasich', 'thuban'],
+      ['thuban', 'giausar'],
     ],
   },
   {
@@ -50,6 +86,7 @@ export const CONSTELLATIONS: Constellation[] = [
       ['mintaka', 'rigel'],
       ['alnitak', 'saiph'],
       ['rigel', 'saiph'],
+      ['alnilam', 'hatysa'],
     ],
   },
   {
@@ -59,6 +96,7 @@ export const CONSTELLATIONS: Constellation[] = [
       ['sirius', 'mirzam'],
       ['sirius', 'wezen'],
       ['wezen', 'adhara'],
+      ['adhara', 'furud'],
       ['wezen', 'aludra'],
     ],
   },
@@ -68,11 +106,22 @@ export const CONSTELLATIONS: Constellation[] = [
     lines: [['procyon', 'gomeisa']],
   },
   {
+    code: 'Lep',
+    name: 'Lepus',
+    lines: [
+      ['mu_lep', 'arneb'],
+      ['arneb', 'nihal'],
+      ['nihal', 'epsilon_lep'],
+      ['epsilon_lep', 'mu_lep'],
+    ],
+  },
+  {
     code: 'Gem',
     name: 'Gemini',
     lines: [
       ['castor', 'pollux'],
       ['castor', 'mebsuta'],
+      ['mebsuta', 'tejat'],
       ['pollux', 'wasat'],
       ['wasat', 'alhena'],
     ],
@@ -82,7 +131,8 @@ export const CONSTELLATIONS: Constellation[] = [
     name: 'Taurus',
     lines: [
       ['elnath', 'ain'],
-      ['ain', 'aldebaran'],
+      ['ain', 'prima_hyadum'],
+      ['prima_hyadum', 'aldebaran'],
       ['aldebaran', 'tianguan'],
       ['ain', 'alcyone'],
     ],
@@ -99,9 +149,61 @@ export const CONSTELLATIONS: Constellation[] = [
     ],
   },
   {
+    code: 'Per',
+    name: 'Perseus',
+    lines: [
+      ['gamma_per', 'mirfak'],
+      ['mirfak', 'delta_per'],
+      ['delta_per', 'epsilon_per'],
+      ['epsilon_per', 'zeta_per'],
+      ['mirfak', 'algol'],
+    ],
+  },
+  {
+    code: 'And',
+    name: 'Andromeda',
+    lines: [
+      ['alpheratz', 'delta_and'],
+      ['delta_and', 'mirach'],
+      ['mirach', 'almach'],
+    ],
+  },
+  {
+    code: 'Peg',
+    name: 'Pegasus',
+    lines: [
+      ['alpheratz', 'scheat'],
+      ['scheat', 'markab'],
+      ['markab', 'algenib'],
+      ['algenib', 'alpheratz'],
+      ['scheat', 'matar'],
+      ['markab', 'homam'],
+      ['homam', 'enif'],
+    ],
+  },
+  {
+    code: 'Ari',
+    name: 'Aries',
+    lines: [
+      ['hamal', 'sheratan'],
+      ['sheratan', 'mesarthim'],
+    ],
+  },
+  {
+    code: 'Tri',
+    name: 'Triangulum',
+    lines: [
+      ['mothallah', 'beta_tri'],
+      ['beta_tri', 'gamma_tri'],
+      ['gamma_tri', 'mothallah'],
+    ],
+  },
+  {
     code: 'Leo',
     name: 'Leo',
     lines: [
+      ['algenubi', 'rasalas'],
+      ['rasalas', 'adhafera'],
       ['adhafera', 'algieba'],
       ['algieba', 'regulus'],
       ['regulus', 'chertan'],
@@ -117,6 +219,67 @@ export const CONSTELLATIONS: Constellation[] = [
     lines: [
       ['arcturus', 'muphrid'],
       ['arcturus', 'izar'],
+      ['izar', 'delta_boo'],
+      ['delta_boo', 'nekkar'],
+      ['nekkar', 'seginus'],
+      ['seginus', 'arcturus'],
+    ],
+  },
+  {
+    code: 'CrB',
+    name: 'Corona Borealis',
+    lines: [
+      ['theta_crb', 'nusakan'],
+      ['nusakan', 'alphecca'],
+      ['alphecca', 'gamma_crb'],
+      ['gamma_crb', 'epsilon_crb'],
+    ],
+  },
+  {
+    code: 'Vir',
+    name: 'Virgo',
+    lines: [
+      ['zavijava', 'porrima'],
+      ['porrima', 'spica'],
+      ['spica', 'heze'],
+      ['heze', 'auva'],
+      ['auva', 'vindemiatrix'],
+      ['auva', 'porrima'],
+    ],
+  },
+  {
+    code: 'Lib',
+    name: 'Libra',
+    lines: [
+      ['zubenelgenubi', 'zubeneschamali'],
+      ['zubeneschamali', 'zubenelhakrabi'],
+      ['zubenelhakrabi', 'zubenelgenubi'],
+      ['zubenelgenubi', 'brachium'],
+    ],
+  },
+  {
+    code: 'Her',
+    name: 'Hercules',
+    lines: [
+      ['eta_her', 'pi_her'],
+      ['pi_her', 'epsilon_her'],
+      ['epsilon_her', 'zeta_her'],
+      ['zeta_her', 'eta_her'],
+      ['zeta_her', 'kornephoros'],
+      ['epsilon_her', 'sarin'],
+      ['sarin', 'rasalgethi'],
+    ],
+  },
+  {
+    code: 'Oph',
+    name: 'Ophiuchus',
+    lines: [
+      ['rasalhague', 'kappa_oph'],
+      ['kappa_oph', 'yed_prior'],
+      ['yed_prior', 'zeta_oph'],
+      ['zeta_oph', 'sabik'],
+      ['sabik', 'cebalrai'],
+      ['cebalrai', 'rasalhague'],
     ],
   },
   {
@@ -144,6 +307,19 @@ export const CONSTELLATIONS: Constellation[] = [
     lines: [
       ['tarazed', 'altair'],
       ['altair', 'alshain'],
+      ['okab', 'delta_aql'],
+      ['delta_aql', 'altair'],
+      ['delta_aql', 'theta_aql'],
+    ],
+  },
+  {
+    code: 'Del',
+    name: 'Delphinus',
+    lines: [
+      ['sualocin', 'gamma_del'],
+      ['gamma_del', 'rotanev'],
+      ['rotanev', 'sualocin'],
+      ['rotanev', 'aldulfin'],
     ],
   },
   {
@@ -151,10 +327,101 @@ export const CONSTELLATIONS: Constellation[] = [
     name: 'Scorpius',
     lines: [
       ['graffias', 'dschubba'],
+      ['dschubba', 'pi_sco'],
       ['dschubba', 'antares'],
       ['antares', 'larawag'],
       ['larawag', 'sargas'],
-      ['sargas', 'shaula'],
+      ['sargas', 'girtab'],
+      ['girtab', 'shaula'],
+      ['shaula', 'lesath'],
+    ],
+  },
+  {
+    code: 'Sgr',
+    name: 'Sagittarius',
+    lines: [
+      ['alnasl', 'kaus_media'],
+      ['kaus_media', 'kaus_borealis'],
+      ['kaus_borealis', 'phi_sgr'],
+      ['phi_sgr', 'nunki'],
+      ['nunki', 'tau_sgr'],
+      ['tau_sgr', 'ascella'],
+      ['ascella', 'kaus_australis'],
+      ['kaus_australis', 'kaus_media'],
+      ['kaus_australis', 'alnasl'],
+      ['phi_sgr', 'ascella'],
+    ],
+  },
+  {
+    code: 'Cap',
+    name: 'Capricornus',
+    lines: [
+      ['algedi', 'dabih'],
+      ['dabih', 'omega_cap'],
+      ['omega_cap', 'nashira'],
+      ['nashira', 'deneb_algedi'],
+      ['deneb_algedi', 'dabih'],
+    ],
+  },
+  {
+    code: 'Aqr',
+    name: 'Aquarius',
+    lines: [
+      ['albali', 'sadalsuud'],
+      ['sadalsuud', 'sadalmelik'],
+      ['sadalmelik', 'sadachbia'],
+      ['sadachbia', 'skat'],
+    ],
+  },
+  {
+    code: 'Psc',
+    name: 'Pisces',
+    lines: [
+      ['gamma_psc', 'omega_psc'],
+      ['omega_psc', 'alrescha'],
+      ['alrescha', 'kullat_nunu'],
+    ],
+  },
+  {
+    code: 'Cet',
+    name: 'Cetus',
+    lines: [
+      ['menkar', 'kaffaljidhma'],
+      ['kaffaljidhma', 'mira'],
+      ['mira', 'baten_kaitos'],
+      ['baten_kaitos', 'tau_cet'],
+      ['tau_cet', 'diphda'],
+    ],
+  },
+  {
+    code: 'Hya',
+    name: 'Hydra',
+    lines: [
+      ['zeta_hya', 'alphard'],
+      ['alphard', 'nu_hya'],
+      ['nu_hya', 'gamma_hya'],
+      ['gamma_hya', 'pi_hya'],
+    ],
+  },
+  {
+    code: 'Crv',
+    name: 'Corvus',
+    lines: [
+      ['gienah_crv', 'algorab'],
+      ['algorab', 'kraz'],
+      ['kraz', 'minkar'],
+      ['minkar', 'gienah_crv'],
+    ],
+  },
+  {
+    code: 'Eri',
+    name: 'Eridanus',
+    lines: [
+      ['cursa', 'zaurak'],
+      ['zaurak', 'rana'],
+      ['zaurak', 'tau4_eri'],
+      ['tau4_eri', 'acamar'],
+      ['acamar', 'achernar'],
     ],
   },
   {
@@ -168,6 +435,69 @@ export const CONSTELLATIONS: Constellation[] = [
   {
     code: 'Cen',
     name: 'Centaurus',
-    lines: [['alpha_cen', 'hadar']],
+    lines: [
+      ['alpha_cen', 'hadar'],
+      ['hadar', 'epsilon_cen'],
+      ['epsilon_cen', 'zeta_cen'],
+      ['zeta_cen', 'eta_cen'],
+      ['eta_cen', 'menkent'],
+      ['epsilon_cen', 'muhlifain'],
+    ],
+  },
+  {
+    code: 'Car',
+    name: 'Carina',
+    lines: [
+      ['canopus', 'avior'],
+      ['avior', 'aspidiske'],
+      ['aspidiske', 'theta_car'],
+      ['theta_car', 'miaplacidus'],
+    ],
+  },
+  {
+    code: 'Vel',
+    name: 'Vela',
+    lines: [
+      ['regor', 'suhail'],
+      ['suhail', 'mu_vel'],
+      ['mu_vel', 'markeb'],
+      ['markeb', 'alsephina'],
+      ['alsephina', 'regor'],
+    ],
+  },
+  {
+    code: 'Pup',
+    name: 'Puppis',
+    lines: [
+      ['tureis', 'azmidi'],
+      ['azmidi', 'naos'],
+      ['naos', 'ahadi'],
+    ],
+  },
+  {
+    code: 'Gru',
+    name: 'Grus',
+    lines: [
+      ['aldhanab', 'alnair'],
+      ['alnair', 'tiaki'],
+    ],
+  },
+  {
+    code: 'TrA',
+    name: 'Triangulum Australe',
+    lines: [
+      ['atria', 'beta_tra'],
+      ['beta_tra', 'gamma_tra'],
+      ['gamma_tra', 'atria'],
+    ],
+  },
+  {
+    code: 'Phe',
+    name: 'Phoenix',
+    lines: [
+      ['ankaa', 'beta_phe'],
+      ['beta_phe', 'gamma_phe'],
+      ['gamma_phe', 'ankaa'],
+    ],
   },
 ];

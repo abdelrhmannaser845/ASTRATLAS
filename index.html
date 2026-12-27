@@ -3,15 +3,48 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ASTRATLAS — Astronomical Star Movement Tracker</title>
+    <title>ASTRATLAS — Read the moving sky</title>
+    <meta
+      name="description"
+      content="Read the moving sky. Classical astronomical sky-dome atlas inspired by Greek mythology—tracking stars, constellations, planets, and deep-sky wonders from any horizon."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var theme = params.get('theme');
+          if (!theme) {
+            var raw = window.localStorage.getItem('astratlas:v2:state');
+            if (raw) {
+              var s = JSON.parse(raw).settings || {};
+              theme = s.nightVision ? 'night' : s.lightMode ? 'marble' : 'aegean';
+            }
+          }
+          var bg = theme === 'marble' || theme === 'light'
+            ? '#F3ECE0'
+            : theme === 'night' || theme === 'red'
+              ? '#090101'
+              : '#090C14';
+          var fg = theme === 'marble' || theme === 'light'
+            ? '#090C14'
+            : theme === 'night' || theme === 'red'
+              ? '#FECACA'
+              : '#F3ECE0';
+          document.documentElement.style.backgroundColor = bg;
+          document.documentElement.style.color = fg;
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body style="margin: 0; background-color: #050814; color: #e2e8f0; overflow: hidden;">
+  <body style="margin: 0; overflow: hidden;">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

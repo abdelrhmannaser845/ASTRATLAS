@@ -1,0 +1,9 @@
+# Normalize text files to LF across platforms
+* text=auto eol=lf
+
+# Binary assets
+*.png binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.figcraft binary
