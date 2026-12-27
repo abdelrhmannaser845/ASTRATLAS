@@ -1,5 +1,5 @@
-import { normalizeDegrees } from './coordinates';
-import type { HorizontalCoords } from './types';
+import { normalizeDegrees, RAD_TO_DEG } from './coordinates';
+import type { HorizontalCoords, ProjectionMode } from './types';
 
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 6;
@@ -10,11 +10,27 @@ export interface ViewportTransform {
   panY: number;
 }
 
+export interface DomeGeometry {
+  centerX: number;
+  centerY: number;
+  domeRadius: number;
+}
+
 export const DEFAULT_VIEWPORT: ViewportTransform = {
   zoom: 1,
   panX: 0,
   panY: 0,
 };
+
+/**
+ * Single source of truth for sky-dome center and horizon radius within a container.
+ */
+export function computeDomeGeometry(width: number, height: number): DomeGeometry {
+  const centerX = width / 2;
+  const centerY = height / 2 - 14;
+  const domeRadius = Math.max(120, Math.min(width - 48, height - 130) * 0.445);
+  return { centerX, centerY, domeRadius };
+}
 
 export function clampZoom(zoom: number): number {
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
@@ -141,7 +157,8 @@ export function canvasPointToHorizontal(
   worldY: number,
   centerX: number,
   centerY: number,
-  domeRadius: number
+  domeRadius: number,
+  projection: ProjectionMode = 'azimuthal'
 ): HorizontalCoords | null {
   const dx = worldX - centerX;
   const dy = worldY - centerY;
@@ -151,9 +168,18 @@ export function canvasPointToHorizontal(
     return null;
   }
 
-  const altitudeDeg = Math.max(0, Math.min(90, 90 - (r / domeRadius) * 90));
+  let altitudeDeg: number;
+  if (projection === 'stereographic') {
+    altitudeDeg = Math.max(
+      0,
+      Math.min(90, 90 - 2 * Math.atan(r / domeRadius) * RAD_TO_DEG)
+    );
+  } else {
+    altitudeDeg = Math.max(0, Math.min(90, 90 - (r / domeRadius) * 90));
+  }
+
   const azimuthDeg =
-    r < 0.0001 ? 0 : normalizeDegrees(Math.atan2(-dx, -dy) * (180 / Math.PI));
+    r < 0.0001 ? 0 : normalizeDegrees(Math.atan2(-dx, -dy) * RAD_TO_DEG);
 
   return { altitudeDeg, azimuthDeg };
 }
