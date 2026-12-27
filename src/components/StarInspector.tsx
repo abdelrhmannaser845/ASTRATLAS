@@ -6,136 +6,320 @@ import {
   Orbit,
   Search,
   Sparkles,
+  Sunrise,
   X,
 } from 'lucide-react';
 import {
   azimuthToCompass,
+  computeRiseTransitSet,
   equatorialToHorizontal,
   formatDegreesDM,
   formatHoursHMS,
-  spectralClassToColor,
+  formatTimeHMUTC,
+  spectralClassToThemeColor,
 } from '../astronomy/coordinates';
+import { computeSolarSystemBodies } from '../astronomy/solarSystem';
 import type {
-  HorizontalCoords,
+  DeepSkyObject,
   ObserverLocation,
+  RiseTransitSet,
+  SolarSystemBodyState,
   Star,
 } from '../astronomy/types';
+import type { ThemeMode } from '../rendering/skyTheme';
 
 export interface StarInspectorProps {
   stars: Star[];
+  dsos: DeepSkyObject[];
   date: Date;
   observer: ObserverLocation;
-  selectedStarId: string | null;
+  selectedTargetId: string | null;
   show24hPath: boolean;
   followSelected: boolean;
-  onSelectStar: (starId: string | null) => void;
+  maxMagnitude: number;
+  applyRefraction: boolean;
+  themeMode: ThemeMode;
+  searchInputRef?: React.RefObject<HTMLInputElement>;
+  onSelectTarget: (targetId: string | null) => void;
   onToggle24hPath: () => void;
-  onFocusStar: () => void;
+  onFocusTarget: () => void;
   onToggleFollow: () => void;
+  onJumpToDate: (date: Date) => void;
 }
 
-interface StarWithCoords {
-  star: Star;
-  coords: HorizontalCoords;
+type CatalogCategory = 'all' | 'stars' | 'planets' | 'dso';
+
+interface CatalogRowItem {
+  targetId: string;
+  kind: 'star' | 'body' | 'dso';
+  name: string;
+  subtitle: string;
+  searchBlob: string;
+  raHours: number;
+  decDeg: number;
+  altitudeDeg: number;
+  azimuthDeg: number;
   visible: boolean;
-  color: string;
+  magnitude: number;
+  dotColor: string;
+  badgeText: string;
+  distanceText: string;
+  lore?: string;
+  star?: Star;
+  body?: SolarSystemBodyState;
+  dso?: DeepSkyObject;
 }
 
 export function StarInspector({
   stars,
+  dsos,
   date,
   observer,
-  selectedStarId,
+  selectedTargetId,
   show24hPath,
   followSelected,
-  onSelectStar,
+  maxMagnitude,
+  applyRefraction,
+  themeMode,
+  searchInputRef,
+  onSelectTarget,
   onToggle24hPath,
-  onFocusStar,
+  onFocusTarget,
   onToggleFollow,
+  onJumpToDate,
 }: StarInspectorProps) {
   const [query, setQuery] = useState('');
   const [onlyVisible, setOnlyVisible] = useState(false);
+  const [category, setCategory] = useState<CatalogCategory>('all');
 
-  const enrichedStars = useMemo<StarWithCoords[]>(() => {
-    return stars
-      .map((star) => {
-        const coords = equatorialToHorizontal(
-          star.raHours,
-          star.decDeg,
-          date,
-          observer.latitude,
-          observer.longitude
-        );
-        return {
-          star,
-          coords,
-          visible: coords.altitudeDeg >= 0,
-          color: spectralClassToColor(star.spectralClass),
-        };
-      })
-      .sort((a, b) => a.star.magnitude - b.star.magnitude);
-  }, [stars, date, observer.latitude, observer.longitude]);
+  const catalogItems = useMemo<CatalogRowItem[]>(() => {
+    const items: CatalogRowItem[] = [];
+
+    // 1. Solar System bodies (Sun, Moon, 5 classical Planētai)
+    const bodies = computeSolarSystemBodies(date, observer, applyRefraction);
+    for (const body of bodies) {
+      const dotColor =
+        themeMode === 'nightVision'
+          ? '#f87171'
+          : themeMode === 'light'
+            ? body.id === 'mars'
+              ? '#B43D21'
+              : '#8C5E14'
+            : body.color;
+
+      const distText =
+        body.kind === 'moon' && body.distanceKm
+          ? `${body.distanceKm.toLocaleString()} km`
+          : `${body.distanceAU.toFixed(2)} AU`;
+
+      const badgeText =
+        body.kind === 'moon' && body.phaseName
+          ? `${body.phaseName}`
+          : body.kind === 'sun'
+            ? 'G2V · Sun'
+            : body.greekName;
+
+      items.push({
+        targetId: body.targetId,
+        kind: 'body',
+        name: `${body.symbol} ${body.name}`,
+        subtitle:
+          body.kind === 'moon' && body.phaseName
+            ? `${body.greekName} · ${body.phaseName} (${Math.round((body.phaseFraction ?? 0) * 100)}%)`
+            : `${body.greekName} · Solar System`,
+        searchBlob: `${body.name} ${body.greekName} planet solar system ${body.kind}`.toLowerCase(),
+        raHours: body.raHours,
+        decDeg: body.decDeg,
+        altitudeDeg: body.altitudeDeg,
+        azimuthDeg: body.azimuthDeg,
+        visible: body.visible,
+        magnitude: body.magnitude,
+        dotColor,
+        badgeText,
+        distanceText: distText,
+        lore:
+          body.elongationDeg !== undefined && body.kind !== 'sun'
+            ? `Solar elongation ${body.elongationDeg.toFixed(1)}°${body.phaseFraction !== undefined ? ` · ${Math.round(body.phaseFraction * 100)}% illuminated` : ''}.`
+            : 'Central star of the Solar System governing local twilight and seasons.',
+        body,
+      });
+    }
+
+    // 2. Catalog stars
+    const starItems: CatalogRowItem[] = stars.map((star) => {
+      const coords = equatorialToHorizontal(
+        star.raHours,
+        star.decDeg,
+        date,
+        observer.latitude,
+        observer.longitude,
+        { precess: true, refraction: applyRefraction }
+      );
+      const dotColor = spectralClassToThemeColor(star.spectralClass, themeMode);
+      return {
+        targetId: star.id,
+        kind: 'star',
+        name: star.name,
+        subtitle: star.bayer
+          ? `${star.bayer} · ${star.constellationName}`
+          : `${star.constellationName} (${star.constellation})`,
+        searchBlob:
+          `${star.name} ${star.bayer ?? ''} ${star.constellation} ${star.constellationName} ${star.spectralType}`.toLowerCase(),
+        raHours: star.raHours,
+        decDeg: star.decDeg,
+        altitudeDeg: coords.altitudeDeg,
+        azimuthDeg: coords.azimuthDeg,
+        visible: coords.altitudeDeg >= 0,
+        magnitude: star.magnitude,
+        dotColor,
+        badgeText: star.spectralType,
+        distanceText: `${star.distanceLy.toLocaleString()} ly`,
+        lore: star.lore,
+        star,
+      };
+    });
+    starItems.sort((a, b) => a.magnitude - b.magnitude);
+    items.push(...starItems);
+
+    // 3. Bright Deep-Sky Objects
+    const dsoItems: CatalogRowItem[] = dsos.map((dso) => {
+      const coords = equatorialToHorizontal(
+        dso.raHours,
+        dso.decDeg,
+        date,
+        observer.latitude,
+        observer.longitude,
+        { precess: true, refraction: applyRefraction }
+      );
+      const dotColor =
+        themeMode === 'nightVision'
+          ? '#f87171'
+          : themeMode === 'light'
+            ? '#1B365D'
+            : '#8FB4E8';
+      return {
+        targetId: dso.id,
+        kind: 'dso',
+        name: `${dso.messier} · ${dso.name}`,
+        subtitle: `${dso.kind[0].toUpperCase()}${dso.kind.slice(1)} · ${dso.constellationName}`,
+        searchBlob:
+          `${dso.messier} ${dso.name} ${dso.kind} ${dso.constellation} ${dso.constellationName}`.toLowerCase(),
+        raHours: dso.raHours,
+        decDeg: dso.decDeg,
+        altitudeDeg: coords.altitudeDeg,
+        azimuthDeg: coords.azimuthDeg,
+        visible: coords.altitudeDeg >= 0,
+        magnitude: dso.magnitude,
+        dotColor,
+        badgeText: dso.kind.toUpperCase(),
+        distanceText: `${dso.distanceLy.toLocaleString()} ly`,
+        lore: dso.notes,
+        dso,
+      };
+    });
+    dsoItems.sort((a, b) => a.magnitude - b.magnitude);
+    items.push(...dsoItems);
+
+    return items;
+  }, [stars, dsos, date, observer, applyRefraction, themeMode]);
 
   const selectedEntry = useMemo(
     () =>
-      selectedStarId
-        ? enrichedStars.find((item) => item.star.id === selectedStarId) ?? null
+      selectedTargetId
+        ? catalogItems.find((item) => item.targetId === selectedTargetId) ?? null
         : null,
-    [enrichedStars, selectedStarId]
+    [catalogItems, selectedTargetId]
   );
 
-  const filteredStars = useMemo(() => {
+  const selectedRts = useMemo<RiseTransitSet | null>(() => {
+    if (!selectedEntry) return null;
+    const h0 =
+      selectedEntry.body?.kind === 'sun'
+        ? -0.8333
+        : selectedEntry.body?.kind === 'moon'
+          ? 0.125
+          : -0.5667;
+    return computeRiseTransitSet(
+      selectedEntry.raHours,
+      selectedEntry.decDeg,
+      date,
+      observer,
+      h0,
+      selectedEntry.kind !== 'body'
+    );
+  }, [selectedEntry, date, observer]);
+
+  const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return enrichedStars.filter((item) => {
+    return catalogItems.filter((item) => {
+      if (category === 'stars' && item.kind !== 'star') return false;
+      if (category === 'planets' && item.kind !== 'body') return false;
+      if (category === 'dso' && item.kind !== 'dso') return false;
       if (onlyVisible && !item.visible) return false;
       if (!q) return true;
-      return (
-        item.star.name.toLowerCase().includes(q) ||
-        item.star.constellation.toLowerCase().includes(q) ||
-        item.star.constellationName.toLowerCase().includes(q)
-      );
+      return item.searchBlob.includes(q);
     });
-  }, [enrichedStars, query, onlyVisible]);
+  }, [catalogItems, category, onlyVisible, query]);
 
-  const visibleCount = useMemo(
-    () => enrichedStars.filter((item) => item.visible).length,
-    [enrichedStars]
+  const starUpCount = useMemo(
+    () => catalogItems.filter((item) => item.kind === 'star' && item.visible).length,
+    [catalogItems]
   );
+
+  const handleListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (filteredItems.length === 0) return;
+    const buttons = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>('button.star-row')
+    );
+    const activeIdx = buttons.findIndex((b) => b === document.activeElement);
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const next = buttons[Math.min(buttons.length - 1, activeIdx + 1)];
+      next?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prev = buttons[Math.max(0, activeIdx - 1)];
+      prev?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      buttons[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      buttons[buttons.length - 1]?.focus();
+    }
+  };
+
+  const selectedFilteredOutByMag =
+    selectedEntry?.kind === 'star' &&
+    selectedEntry.visible &&
+    selectedEntry.magnitude > maxMagnitude;
 
   return (
     <div className="drawer-fixed-shell">
       <div className="section-header">
         <span className="section-title">
           <Sparkles size={14} />
-          Star Inspector
+          Celestial Inspector
         </span>
-        <span
-          style={{
-            fontSize: 11,
-            color: 'var(--text-muted)',
-            fontFamily: 'var(--font-mono)',
-          }}
-        >
-          {visibleCount}/{stars.length} up
+        <span className="inspector-count-mono" title="Catalog stars currently above horizon">
+          {starUpCount}/{stars.length} up
         </span>
       </div>
 
       {selectedEntry && (
-        <div className="telemetry-card" aria-label="Selected star telemetry">
+        <div className="telemetry-card" aria-label="Selected celestial telemetry">
           <div className="telemetry-top">
             <div>
-              <h2 className="telemetry-name">{selectedEntry.star.name}</h2>
-              <div className="telemetry-sub">
-                {selectedEntry.star.constellationName} (
-                {selectedEntry.star.constellation})
-              </div>
+              <h2 className="telemetry-name">{selectedEntry.name}</h2>
+              <div className="telemetry-sub">{selectedEntry.subtitle}</div>
             </div>
             <button
               type="button"
               className="icon-btn-sm"
-              onClick={() => onSelectStar(null)}
-              aria-label="Deselect star"
-              title="Deselect star (Esc)"
+              onClick={() => onSelectTarget(null)}
+              aria-label="Deselect object"
+              title="Deselect (Esc)"
             >
               <X size={14} />
             </button>
@@ -155,41 +339,60 @@ export function StarInspector({
             <span
               className="spectral-badge"
               style={{
-                color: selectedEntry.color,
-                borderColor: `${selectedEntry.color}55`,
+                color: selectedEntry.dotColor,
+                borderColor: `${selectedEntry.dotColor}66`,
               }}
             >
               <span
                 className="spectral-dot"
-                style={{ backgroundColor: selectedEntry.color }}
+                style={{ backgroundColor: selectedEntry.dotColor }}
               />
-              {selectedEntry.star.spectralType}
+              {selectedEntry.badgeText}
             </span>
+
+            {selectedRts?.status === 'circumpolar' && (
+              <span className="status-badge info">Circumpolar</span>
+            )}
+            {selectedRts?.status === 'never_rises' && (
+              <span className="status-badge hidden">Never Rises</span>
+            )}
           </div>
+
+          {followSelected && !selectedEntry.visible && (
+            <div className="telemetry-note">
+              Follow lock paused while below horizon — click Follow to unlock.
+            </div>
+          )}
+
+          {selectedFilteredOutByMag && (
+            <div className="telemetry-note">
+              Shown via selection (fainter than ≤ {maxMagnitude.toFixed(1)} mag filter).
+            </div>
+          )}
 
           <div className="telemetry-grid">
             <div className="telemetry-cell">
               <div className="telemetry-cell-label">Magnitude</div>
               <div className="telemetry-cell-value">
-                {selectedEntry.star.magnitude.toFixed(2)} mag
+                {selectedEntry.magnitude.toFixed(2)} mag
               </div>
             </div>
             <div className="telemetry-cell">
               <div className="telemetry-cell-label">Distance</div>
               <div className="telemetry-cell-value">
-                {selectedEntry.star.distanceLy.toLocaleString()} ly
+                {selectedEntry.distanceText}
               </div>
             </div>
             <div className="telemetry-cell">
-              <div className="telemetry-cell-label">RA (J2000)</div>
+              <div className="telemetry-cell-label">RA</div>
               <div className="telemetry-cell-value">
-                {formatHoursHMS(selectedEntry.star.raHours)}
+                {formatHoursHMS(selectedEntry.raHours)}
               </div>
             </div>
             <div className="telemetry-cell">
-              <div className="telemetry-cell-label">Dec (J2000)</div>
+              <div className="telemetry-cell-label">Dec</div>
               <div className="telemetry-cell-value">
-                {formatDegreesDM(selectedEntry.star.decDeg)}
+                {formatDegreesDM(selectedEntry.decDeg)}
               </div>
             </div>
             <div className="telemetry-cell">
@@ -198,53 +401,105 @@ export function StarInspector({
                 className="telemetry-cell-value"
                 style={{
                   color: selectedEntry.visible
-                    ? 'var(--accent-emerald)'
+                    ? 'var(--accent-status)'
                     : 'var(--text-secondary)',
                 }}
               >
-                {selectedEntry.coords.altitudeDeg >= 0 ? '+' : ''}
-                {selectedEntry.coords.altitudeDeg.toFixed(1)}°
+                {selectedEntry.altitudeDeg >= 0 ? '+' : ''}
+                {selectedEntry.altitudeDeg.toFixed(1)}°
               </div>
             </div>
             <div className="telemetry-cell">
               <div className="telemetry-cell-label">Azimuth</div>
               <div className="telemetry-cell-value">
-                {selectedEntry.coords.azimuthDeg.toFixed(1)}°{' '}
-                {azimuthToCompass(selectedEntry.coords.azimuthDeg)}
+                {selectedEntry.azimuthDeg.toFixed(1)}°{' '}
+                {azimuthToCompass(selectedEntry.azimuthDeg)}
               </div>
             </div>
           </div>
 
+          {selectedRts && (
+            <div className="rts-strip" aria-label="Rise, transit, and set times">
+              <div className="rts-item">
+                <span className="rts-label">Rise</span>
+                <span className="rts-val">
+                  {selectedRts.riseDate
+                    ? formatTimeHMUTC(selectedRts.riseDate)
+                    : selectedRts.status === 'circumpolar'
+                      ? 'Always up'
+                      : '—'}
+                </span>
+              </div>
+              <div className="rts-item">
+                <span className="rts-label">
+                  Transit ({selectedRts.maxAltitudeDeg >= 0 ? '+' : ''}
+                  {selectedRts.maxAltitudeDeg.toFixed(0)}°)
+                </span>
+                <span className="rts-val">
+                  {formatTimeHMUTC(selectedRts.transitDate)}
+                </span>
+              </div>
+              <div className="rts-item">
+                <span className="rts-label">Set</span>
+                <span className="rts-val">
+                  {selectedRts.setDate
+                    ? formatTimeHMUTC(selectedRts.setDate)
+                    : selectedRts.status === 'circumpolar'
+                      ? 'Never sets'
+                      : '—'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {selectedEntry.lore && (
+            <p className="telemetry-lore">{selectedEntry.lore}</p>
+          )}
+
           <div className="telemetry-actions">
-            <button
-              type="button"
-              className="obs-btn telemetry-action-btn"
-              onClick={onFocusStar}
-              disabled={!selectedEntry.visible}
-              title={
-                selectedEntry.visible
-                  ? 'Zoom and center on star'
-                  : 'Star is currently below horizon'
-              }
-            >
-              <Focus size={13} />
-              <span>Focus</span>
-            </button>
+            {!selectedEntry.visible && selectedRts?.riseDate ? (
+              <button
+                type="button"
+                className="obs-btn telemetry-action-btn primary"
+                onClick={() => onJumpToDate(selectedRts.transitDate)}
+                title="Jump simulation time to upper transit"
+              >
+                <Sunrise size={13} />
+                <span>Transit</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="obs-btn telemetry-action-btn"
+                onClick={onFocusTarget}
+                disabled={!selectedEntry.visible}
+                title={
+                  selectedEntry.visible
+                    ? 'Zoom and center on target (F)'
+                    : 'Target is currently below horizon'
+                }
+              >
+                <Focus size={13} />
+                <span>Focus</span>
+              </button>
+            )}
 
             <button
               type="button"
               className={`obs-btn telemetry-action-btn ${followSelected ? 'primary' : ''}`}
               onClick={onToggleFollow}
-              disabled={!selectedEntry.visible}
+              disabled={!selectedEntry.visible && !followSelected}
               aria-pressed={followSelected}
               title={
-                selectedEntry.visible
-                  ? 'Keep camera locked onto moving star'
-                  : 'Star is currently below horizon'
+                followSelected
+                  ? 'Unlock camera follow (Shift+F)'
+                  : selectedEntry.visible
+                    ? 'Keep camera locked onto moving target (Shift+F)'
+                    : 'Target is currently below horizon'
               }
             >
               <Crosshair size={13} />
-              <span>Follow</span>
+              <span>{followSelected ? 'Unlock' : 'Follow'}</span>
             </button>
 
             <button
@@ -264,19 +519,42 @@ export function StarInspector({
       <div className="search-wrap">
         <Search size={14} className="search-icon" />
         <input
+          ref={searchInputRef}
           type="search"
           className="obs-input search-input"
-          placeholder="Search star or constellation…"
+          placeholder={`Search ${stars.length} stars, planets, DSOs… (/)`}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search stars by name or constellation"
+          aria-label="Search stars, planets, deep-sky objects, or constellations"
         />
+      </div>
+
+      <div className="category-tabs" role="tablist" aria-label="Catalog categories">
+        {(
+          [
+            ['all', 'All'],
+            ['stars', 'Stars'],
+            ['planets', 'Planētai'],
+            ['dso', 'DSOs'],
+          ] as [CatalogCategory, string][]
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={category === key}
+            className={`category-tab ${category === key ? 'active' : ''}`}
+            onClick={() => setCategory(key)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       <div className="catalog-filter-row">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           <Compass size={12} />
-          {filteredStars.length} stars
+          {filteredItems.length} objects
         </span>
         <div className="filter-pills">
           <button
@@ -296,20 +574,25 @@ export function StarInspector({
         </div>
       </div>
 
-      <div className="star-list" role="listbox" aria-label="Star catalog">
-        {filteredStars.length === 0 ? (
-          <div className="empty-state">No stars match your filter.</div>
+      <div
+        className="star-list"
+        role="listbox"
+        aria-label="Celestial catalog"
+        onKeyDown={handleListKeyDown}
+      >
+        {filteredItems.length === 0 ? (
+          <div className="empty-state">No celestial objects match your filter.</div>
         ) : (
-          filteredStars.map((item) => {
-            const isSelected = item.star.id === selectedStarId;
+          filteredItems.map((item) => {
+            const isSelected = item.targetId === selectedTargetId;
             return (
               <button
-                key={item.star.id}
+                key={item.targetId}
                 type="button"
                 role="option"
                 aria-selected={isSelected}
                 className={`star-row ${isSelected ? 'selected' : ''}`}
-                onClick={() => onSelectStar(item.star.id)}
+                onClick={() => onSelectTarget(item.targetId)}
               >
                 <div className="star-row-left">
                   <span
@@ -317,20 +600,18 @@ export function StarInspector({
                     title={item.visible ? 'Above horizon' : 'Below horizon'}
                   />
                   <div className="star-row-text">
-                    <span className="star-row-name">{item.star.name}</span>
-                    <span className="star-row-const">
-                      {item.star.constellationName} · {item.star.constellation}
-                    </span>
+                    <span className="star-row-name">{item.name}</span>
+                    <span className="star-row-const">{item.subtitle}</span>
                   </div>
                 </div>
                 <div className="star-row-right">
                   <span
                     className="spectral-dot"
-                    style={{ backgroundColor: item.color }}
-                    title={`Spectral ${item.star.spectralType}`}
+                    style={{ backgroundColor: item.dotColor }}
+                    title={item.badgeText}
                   />
                   <span className="star-mag">
-                    {item.star.magnitude.toFixed(2)}
+                    {item.magnitude.toFixed(2)}
                   </span>
                 </div>
               </button>
